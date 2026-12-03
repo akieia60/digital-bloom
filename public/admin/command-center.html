@@ -10,8 +10,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,700;1,500&family=Outfit:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
-<link rel="preload" as="image" href="command-center/holo-1100.webp" media="(max-width: 860px)">
-<link rel="preload" as="image" href="command-center/holo-1800.webp" media="(min-width: 861px)">
+<link rel="preload" as="image" href="command-center/city-1100.webp" media="(max-width: 860px)">
+<link rel="preload" as="image" href="command-center/city-1800.webp" media="(min-width: 861px)">
 <style>
 /* Layout: an orbital command deck. The photographed deck is the dashboard: a live beacon at each
    lane's station, stars and orb animated over it. Telemetry strip above, mission panels beside it
@@ -31,7 +31,10 @@
   --ivory: #F7F2E7;
   --mute: #9EAAC2;
   --faint: #6F7C98;
-  --ok: #6FDCAE;
+  --emerald: #2ECC8F;
+  --emerald-deep: #0F6B4C;
+  --emerald-glow: rgba(46, 204, 143, .45);
+  --ok: var(--emerald);
   --warn: #F2B65A;
   --bad: #FF7F70;
   --display: "Playfair Display", Georgia, serif;
@@ -56,7 +59,7 @@ body {
 .wrap { max-width: 1280px; margin: 0 auto; }
 
 /* ---------- header ---------- */
-header { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+header { position: relative; display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; flex-wrap: wrap;
   padding: calc(20px + env(safe-area-inset-top, 0px)) 2px 14px; }
 .brand { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .eyebrow { font-family: var(--mono); font-size: 10.5px; letter-spacing: .24em; text-transform: uppercase; color: var(--gold); }
@@ -69,12 +72,16 @@ h1 em { font-style: italic; font-weight: 500; color: var(--gold-soft); }
 .live.stale i { background: var(--warn); box-shadow: 0 0 10px var(--warn); }
 @media (max-width: 560px) { .clock { text-align: left; } .clock b { font-size: 22px; } }
 
+header::after { content: ""; position: absolute; left: 2px; right: 2px; bottom: 6px; height: 1px;
+  background: linear-gradient(90deg, var(--gold) 0%, var(--emerald) 55%, transparent 100%); opacity: .55; }
+
 /* ---------- telemetry strip ---------- */
 .telemetry { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 1px; margin-bottom: 18px;
   background: var(--line); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
 .tm { background: rgba(10, 21, 46, 0.86); padding: 12px 14px; min-width: 0; }
 .tm .v { font-family: var(--mono); font-size: 20px; font-weight: 500; color: var(--ivory); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tm .v.gold { color: var(--gold-soft); }
+.tm .v.em { color: var(--emerald); text-shadow: 0 0 14px var(--emerald-glow); }
 .tm .v.warn { color: var(--warn); }
 .tm .v.bad { color: var(--bad); }
 .tm .k { font-family: var(--mono); font-size: 9.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--faint); margin-top: 4px; }
@@ -84,7 +91,7 @@ h1 em { font-style: italic; font-weight: 500; color: var(--gold-soft); }
 @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
 
 /* ---------- the deck ---------- */
-.deck { --orb-x: 51.3%; --orb-y: 41%; position: relative; border-radius: 24px; overflow: hidden; aspect-ratio: 3 / 4; max-width: 100%;
+.deck { --orb-x: 50%; --orb-y: 33.5%; position: relative; border-radius: 24px; overflow: hidden; aspect-ratio: 3 / 4; max-width: 100%;
   background: var(--navy-2);
   border: 1px solid var(--line-hi);
   box-shadow: 0 40px 90px rgba(2, 6, 18, .7), 0 0 0 1px rgba(255,255,255,.03) inset, 0 0 80px rgba(80, 130, 230, .12); }
@@ -98,15 +105,15 @@ h1 em { font-style: italic; font-weight: 500; color: var(--gold-soft); }
   background-size: 250% 100%; animation: sweep 11s ease-in-out infinite; }
 @keyframes sweep { 0% { background-position: 120% 0; } 60%, 100% { background-position: -120% 0; } }
 
-.orb-glow { position: absolute; left: var(--orb-x); top: var(--orb-y); width: 24%; aspect-ratio: 1; transform: translate(-50%, -50%);
+.orb-glow { position: absolute; left: var(--orb-x); top: var(--orb-y); width: 15%; aspect-ratio: 1; transform: translate(-50%, -50%);
   border-radius: 50%; pointer-events: none; mix-blend-mode: screen;
   background: radial-gradient(circle, rgba(255, 243, 210, .55) 0%, rgba(241, 217, 138, .22) 32%, transparent 66%);
   animation: breathe 5.5s ease-in-out infinite; }
 @keyframes breathe { 0%, 100% { opacity: .55; transform: translate(-50%, -50%) scale(.94); } 50% { opacity: 1; transform: translate(-50%, -50%) scale(1.04); } }
-.orb-btn { position: absolute; left: var(--orb-x); top: var(--orb-y); width: 22%; aspect-ratio: 1; transform: translate(-50%, -50%);
+.orb-btn { position: absolute; left: var(--orb-x); top: var(--orb-y); width: 12%; aspect-ratio: 1; transform: translate(-50%, -50%);
   border-radius: 50%; border: 0; background: transparent; cursor: pointer; z-index: 3; }
 .orb-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
-.orb-hint { position: absolute; left: var(--orb-x); top: 59.5%; transform: translateX(-50%); z-index: 3; pointer-events: none;
+.orb-hint { position: absolute; left: var(--orb-x); top: 40.5%; transform: translateX(-50%); z-index: 3; pointer-events: none;
   font-family: var(--mono); font-size: 9.5px; letter-spacing: .22em; text-transform: uppercase; color: var(--gold-soft);
   background: rgba(8, 18, 42, .62); padding: 4px 11px; border-radius: 999px; border: 1px solid var(--line-hi);
   backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); white-space: nowrap; }
@@ -134,6 +141,8 @@ h1 em { font-style: italic; font-weight: 500; color: var(--gold-soft); }
   font-size: 12.5px; font-weight: 500; letter-spacing: .01em; }
 .st .chip em { font-style: normal; font-family: var(--mono); font-size: 9.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--gold-soft); }
 .st.reach .chip em { color: var(--warn); }
+.st.ready .chip em { color: var(--emerald); }
+.st.ready .core { box-shadow: 0 0 0 3px rgba(46,204,143,.28), 0 0 18px rgba(241,217,138,.9); }
 .st.off .chip em { color: var(--faint); }
 .st:hover .chip, .st:focus-visible .chip { border-color: var(--gold); background: rgba(13, 27, 54, .9); }
 .st:focus-visible { outline: none; }
@@ -201,12 +210,50 @@ ul.list li > span:last-child { color: var(--mute); font-family: var(--mono); fon
 .confirm { margin-top: 12px; padding: 12px; border-radius: 12px; border: 1px solid rgba(255,127,112,.4); background: rgba(255,127,112,.07); font-size: 14px; }
 .err { color: var(--bad); }
 footer { margin-top: 26px; text-align: center; font-family: var(--mono); font-size: 10px; letter-spacing: .18em; text-transform: uppercase; color: var(--faint); }
+/* ---------- city roads + traffic ---------- */
+.roads { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; mix-blend-mode: screen; }
+.roads path { fill: none; stroke: rgba(241, 217, 138, .28); stroke-width: .35; stroke-dasharray: 1.2 1.6; vector-effect: non-scaling-stroke; }
+.roads path.hot { stroke: rgba(143, 230, 255, .75); stroke-dasharray: none; stroke-width: 1.6; filter: drop-shadow(0 0 4px rgba(143,230,255,.9)); }
+#traffic { z-index: 3; }
+
+/* ---------- Mission Board ---------- */
+.board-wrap { margin-top: 18px; }
+.board { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 860px) { .board { grid-template-columns: 1fr; } }
+.col { background: rgba(8, 18, 42, .55); border: 1px solid var(--line); border-radius: 14px; padding: 12px; min-width: 0; }
+.col h3 { margin: 0 0 10px; font-family: var(--mono); font-size: 10.5px; letter-spacing: .18em; text-transform: uppercase; color: var(--gold-soft); display: flex; justify-content: space-between; }
+.col h3 span { color: var(--faint); }
+.col.waiting h3 { color: var(--warn); } .col.done h3 { color: var(--emerald); }
+.col.done { border-color: rgba(46, 204, 143, .3); }
+.col.done .card { border-left: 2px solid var(--emerald); }
+.card { width: 100%; text-align: left; display: block; background: var(--glass-hi); border: 1px solid rgba(255,255,255,.07); border-radius: 12px;
+  padding: 10px 12px; margin-bottom: 8px; color: var(--ivory); font: inherit; cursor: pointer; }
+.card:hover, .card:focus-visible { border-color: var(--line-hi); outline: none; }
+.card b { display: block; font-weight: 500; font-size: 14.5px; line-height: 1.35; overflow-wrap: anywhere; }
+.card .meta { display: flex; justify-content: space-between; gap: 8px; margin-top: 6px; font-family: var(--mono); font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--faint); }
+.card .meta em { font-style: normal; color: var(--gold-soft); }
+.card .why { display: block; margin-top: 6px; font-size: 12.5px; color: var(--mute); overflow-wrap: anywhere; }
+.col.waiting .card .why { color: #fbe2b8; } .col.done .card .why { color: #cdf3e2; }
+.empty { color: var(--faint); font-size: 13px; padding: 4px 2px 8px; }
+.addrow { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.addrow input, .addrow select, .sheet input { background: rgba(6, 14, 34, .7); color: var(--ivory); border: 1px solid var(--line-hi); border-radius: 10px; padding: 10px 12px; font: 14.5px var(--body); min-width: 0; }
+.addrow input { flex: 1 1 220px; } .addrow select { flex: 0 1 170px; }
+.sheet input { width: 100%; }
+.addrow input:focus-visible, .addrow select:focus-visible, .sheet input:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
+
+/* ---------- War Room ---------- */
+.wr li { display: block !important; }
+.wr .who { font-family: var(--mono); font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--holo); }
+.wr .who i { font-style: normal; color: var(--faint); }
+.wr li > span { white-space: normal !important; padding-top: 0 !important; }
+.wr .txt { display: block; margin-top: 3px; font-family: var(--body) !important; font-size: 13.5px !important; color: #dfe6f2 !important; overflow-wrap: anywhere; line-height: 1.45; }
+
 /* ---------- Stark-style HUD layer ---------- */
 .jarvis { margin-top: 8px; font-family: var(--mono); font-size: 12.5px; letter-spacing: .04em; color: var(--holo);
   text-shadow: 0 0 12px rgba(143, 230, 255, .45); min-height: 1.4em; max-width: 70ch; }
 .jarvis::before { content: "▍"; margin-right: 6px; animation: caret 1.1s steps(1) infinite; }
 @keyframes caret { 50% { opacity: 0; } }
-.hud-rings { position: absolute; left: var(--orb-x, 49.3%); top: var(--orb-y, 40.6%); width: 36%; aspect-ratio: 1;
+.hud-rings { position: absolute; left: var(--orb-x, 49.3%); top: var(--orb-y, 40.6%); width: 19%; aspect-ratio: 1;
   transform: translate(-50%, -50%); pointer-events: none; mix-blend-mode: screen; opacity: .7; z-index: 2; }
 .hud-rings svg { width: 100%; height: 100%; overflow: visible; }
 .hud-rings .r1 { transform-origin: 50% 50%; animation: spin 38s linear infinite; }
@@ -220,7 +267,7 @@ footer { margin-top: 26px; text-align: center; font-family: var(--mono); font-si
 .panel { position: relative; }
 .panel::before, .panel::after { content: ""; position: absolute; width: 14px; height: 14px; pointer-events: none; border: 1.5px solid var(--holo-dim); }
 .panel::before { top: 7px; left: 7px; border-right: 0; border-bottom: 0; border-top-left-radius: 4px; }
-.panel::after { bottom: 7px; right: 7px; border-left: 0; border-top: 0; border-bottom-right-radius: 4px; }
+.panel::after { bottom: 7px; right: 7px; border-left: 0; border-top: 0; border-bottom-right-radius: 4px; border-color: var(--emerald-glow); }
 .tm .k { color: #7f93b5; }
 @media (prefers-reduced-motion: reduce) {
   .hud-rings .r1, .hud-rings .r2, .hud-rings .r3, .scan, .jarvis::before { animation: none; }
@@ -233,8 +280,8 @@ footer { margin-top: 26px; text-align: center; font-family: var(--mono); font-si
 <div class="wrap">
   <header>
     <div class="brand">
-      <span class="eyebrow">Digital Bloom™ · Orbit Deck</span>
-      <h1>A K's <em>Command</em> Center</h1>
+      <span class="eyebrow">Digital Bloom™ · Command Center · Lunar City</span>
+      <h1>A K's <em>Moon</em> City</h1>
       <div class="jarvis" id="jarvis" aria-live="polite">Initializing…</div>
     </div>
     <div class="clock"><b id="clock">--:--</b><span class="live" id="live"><i></i><span id="age">Connecting…</span></span></div>
@@ -252,11 +299,13 @@ footer { margin-top: 26px; text-align: center; font-family: var(--mono); font-si
   <div class="grid">
     <div class="deck" id="deck">
       <picture>
-        <source media="(max-width: 860px)" srcset="command-center/holo-1100.webp" type="image/webp">
-        <source srcset="command-center/holo-1800.webp" type="image/webp">
-        <img src="command-center/holo-1800.jpg" alt="Holographic orbital command deck above Earth at night, seven work stations around a glowing holographic globe" width="1350" height="1800">
+        <source media="(max-width: 860px)" srcset="command-center/city-1100.webp" type="image/webp">
+        <source srcset="command-center/city-1800.webp" type="image/webp">
+        <img src="command-center/city-1800.jpg" alt="A K's private city on the Moon at night with Earth rising: seven districts joined by gold roads around a central spire" width="1350" height="1800">
       </picture>
       <canvas id="stars" aria-hidden="true"></canvas>
+      <svg class="roads" id="roads" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
+      <canvas id="traffic" aria-hidden="true"></canvas>
       <div class="sweep" aria-hidden="true"></div>
       <div class="orb-glow" aria-hidden="true"></div>
       <div class="hud-rings" aria-hidden="true">
@@ -268,7 +317,7 @@ footer { margin-top: 26px; text-align: center; font-family: var(--mono); font-si
           <g class="r2" fill="none" stroke="#8FE6FF" stroke-width="1" opacity=".55">
             <circle cx="100" cy="100" r="82" stroke-dasharray="40 14 8 14"/>
           </g>
-          <g class="r3" fill="none" stroke="#8FE6FF" stroke-width=".5" opacity=".5">
+          <g class="r3" fill="none" stroke="#2ECC8F" stroke-width=".7" opacity=".65">
             <circle cx="100" cy="100" r="70"/>
             <g stroke-width="1"><path d="M100 26v8M100 166v8M26 100h8M166 100h8"/></g>
           </g>
@@ -284,6 +333,10 @@ footer { margin-top: 26px; text-align: center; font-family: var(--mono); font-si
       <section class="panel" aria-label="Alerts">
         <h2>Alerts <small id="asof"></small></h2>
         <div class="alerts" id="alerts"><div class="alert ok">Waiting for the first reading…</div></div>
+      </section>
+      <section class="panel" aria-label="War Room">
+        <h2>War Room <small>lanes talking</small></h2>
+        <ul class="list wr" id="warroom"></ul>
       </section>
       <section class="panel" aria-label="Waiting for your tap">
         <h2>Waiting for your tap <small>Studio · renders</small></h2>
@@ -304,6 +357,20 @@ footer { margin-top: 26px; text-align: center; font-family: var(--mono); font-si
       </section>
     </div>
   </div>
+  <section class="panel board-wrap" aria-label="Mission Board">
+    <h2>Mission Board <small>now · waiting · done</small></h2>
+    <form class="addrow" id="add-form">
+      <input id="add-title" maxlength="200" placeholder="Add a mission…" aria-label="New mission">
+      <select id="add-lane" aria-label="Who owns it"></select>
+      <button class="btn" type="submit">Add</button>
+    </form>
+    <p class="notice" id="board-notice" aria-live="polite"></p>
+    <div class="board">
+      <div class="col now"><h3>Now <span id="c-now">0</span></h3><div id="b-now"></div></div>
+      <div class="col waiting"><h3>Waiting <span id="c-waiting">0</span></h3><div id="b-waiting"></div></div>
+      <div class="col done"><h3>Done <span id="c-done">0</span></h3><div id="b-done"></div></div>
+    </div>
+  </section>
   <footer>Digital Bloom™ · private · updates every minute</footer>
 </div>
 
@@ -317,14 +384,17 @@ footer { margin-top: 26px; text-align: center; font-family: var(--mono); font-si
 <script>
 // Where each station sits on the deck photograph (percent of width / height)
 const SPOTS = {
-  deuce:    { x: 44, y: 25 },
-  monique:  { x: 19, y: 55 },
-  aubrey:   { x: 86, y: 53 },
-  gam:      { x: 17, y: 37 },
-  linda:    { x: 81, y: 29 },
-  secplus:  { x: 31, y: 69 },
-  testlane: { x: 76, y: 70 },
+  deuce:    { x: 50, y: 19 },
+  monique:  { x: 20, y: 29 },
+  aubrey:   { x: 80, y: 29 },
+  gam:      { x: 15, y: 47 },
+  linda:    { x: 84, y: 49 },
+  secplus:  { x: 24, y: 71 },
+  testlane: { x: 76, y: 71 },
 };
+// the plaza where every gold road meets, and the spire (A K's own spot on the map)
+const HUB = { x: 50, y: 49 };
+const SPIRE = { x: 50, y: 33.5 };
 const params = new URLSearchParams(location.search);
 const TOKEN_KEY = 'db_admin_token';
 const URL_TOKEN = params.get('token') || '';
@@ -362,7 +432,7 @@ setInterval(tick, 15000); tick();
     const r = deck.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
     w = r.width; h = r.height; cv.width = w * dpr; cv.height = h * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     // only the band of sky above the window frame
-    pts = Array.from({ length: 70 }, () => ({ x: w * (0.06 + Math.random() * 0.62), y: h * (0.045 + Math.random() * 0.075),
+    pts = Array.from({ length: 70 }, () => ({ x: w * (Math.random() < 0.5 ? 0.02 + Math.random() * 0.31 : 0.87 + Math.random() * 0.11), y: h * (0.01 + Math.random() * 0.11),
       r: Math.random() * 1.1 + 0.3, p: Math.random() * 6.28, s: 0.6 + Math.random() * 1.4 }));
   }
   function draw(t) {
@@ -383,7 +453,7 @@ setInterval(tick, 15000); tick();
 function laneState(L) {
   if (!L.online) return { cls: 'off', word: 'offline' };
   if (!L.connected) return { cls: 'reach', word: 'reconnecting' };
-  return L.state === 'busy' ? { cls: 'busy', word: 'working' } : { cls: '', word: 'ready' };
+  return L.state === 'busy' ? { cls: 'busy', word: 'working' } : { cls: 'ready', word: 'ready' };
 }
 function renderStations(lanes) {
   document.querySelectorAll('.st').forEach((p) => p.remove());
@@ -509,11 +579,12 @@ function renderCommands() {
   const doneIds = new Set(done.map((c) => c.id));
   for (const id of [...pending.keys()]) if (doneIds.has(id) || Date.now() - pending.get(id).at > 15 * 60000) pending.delete(id);
   const name = (id) => laneById(id)?.name || id;
-  const rows = [...pending.entries()].map(([id, p]) => `<li><span><b>${p.action === 'note' ? 'Note to' : 'Restart'} ${esc(name(p.lane))}</b> · <span class="wait-t">on its way</span></span><span>${ago(p.at / 1000)}</span></li>`)
+  const rows = [...pending.entries()].map(([id, p]) => `<li><span><b>${p.action === 'note' ? 'Message to ' + esc(name(p.lane)) : p.action === 'restart' ? 'Restart ' + esc(name(p.lane)) : p.action === 'board_add' ? 'New mission' : 'Mission move'}</b> · <span class="wait-t">on its way</span></span><span>${ago(p.at / 1000)}</span></li>`)
     .concat(done.map((c) => {
       const cls = !c.ok ? 'bad-t' : (c.state === 'waiting' || c.state === 'delivered') ? 'wait-t' : 'ok-t';
       const rep = c.reply ? `<span class="reply"><small>${esc(name(c.lane))} replied${c.replied_at ? ' · ' + ago(c.replied_at) : ''}</small>${esc(c.reply)}</span>` : '';
-      return `<li><span><b>${c.action === 'note' ? 'Message to' : 'Restart'} ${esc(name(c.lane))}</b> · <span class="${cls}">${esc(c.result)}</span>${rep}</span><span>${ago(c.at)}</span></li>`;
+      const label = c.action === 'note' ? 'Message to ' + name(c.lane) : c.action === 'restart' ? 'Restart ' + name(c.lane) : c.action === 'board_add' ? 'New mission' : 'Mission move';
+      return `<li><span><b>${esc(label)}</b> · <span class="${cls}">${esc(c.result)}</span>${rep}</span><span>${ago(c.at)}</span></li>`;
     }));
   $('cmds').innerHTML = rows.join('') || '<li><span>Nothing sent yet. Tap a station to talk, leave a note or restart it.</span><span></span></li>';
 }
@@ -524,7 +595,7 @@ function render(d) {
   renderStations(lanes);
   const on = lanes.filter((l) => l.connected).length;
   $('t-lanes').textContent = `${on}/${lanes.length}`;
-  $('t-lanes').className = 'v ' + (on === lanes.length ? 'gold' : on ? 'warn' : 'bad');
+  $('t-lanes').className = 'v ' + (on === lanes.length ? 'em' : on ? 'warn' : 'bad');
   $('t-wait').textContent = d.studio.waiting_review;
   $('t-spend').textContent = '$' + Number(d.studio.spend_today).toFixed(2);
   $('t-sales').textContent = d.sales.orders_week ?? d.sales.orders_today;
@@ -549,6 +620,7 @@ function render(d) {
   $('feed').innerHTML = (d.feed || []).map((f) => `<li>${esc(f)}</li>`).join('') || '<li>No activity logged yet.</li>';
   renderCommands();
   greet(d);
+  renderCity(d);
   // refresh an open station sheet unless she is mid-note or mid-confirm
   if (openLaneId && !$('sheet').hidden && document.activeElement?.id !== 'note-text' && !$('confirm-slot')?.innerHTML) {
     const n = $('notice')?.textContent; openLane(openLaneId, n);
@@ -569,6 +641,120 @@ function greet(d) {
     bad ? `${bad} item${bad === 1 ? '' : 's'} need${bad === 1 ? 's' : ''} you.` : 'Systems nominal.'];
   $('jarvis').textContent = bits.filter(Boolean).join(' ');
 }
+
+
+/* ---------- the city: roads, traffic, Mission Board, War Room ---------- */
+const NAMES = { deuce: 'Deuce', monique: 'Monique', aubrey: 'Aubrey', gam: 'Gam', linda: 'A.K.', testlane: 'TestLane', secplus: 'Security Plus', ak: 'A K', all: 'everyone' };
+const spotOf = (id) => (id === 'ak' || id === 'all' ? SPIRE : SPOTS[id]);
+function road(id) {
+  const a = spotOf(id); if (!a) return '';
+  const cx = (a.x + HUB.x) / 2, cy = Math.max(a.y, HUB.y) + 4; // gentle sag toward the plaza
+  return `M${a.x} ${a.y} Q${cx} ${cy} ${HUB.x} ${HUB.y}`;
+}
+function drawRoads(hot) {
+  $('roads').innerHTML = Object.keys(SPOTS).concat(['ak']).map((id) => `<path d="${road(id)}" class="${hot.has(id) ? 'hot' : ''}"/>`).join('');
+}
+// a point along sender → plaza → receiver, t in 0..1
+function along(from, to, t) {
+  const leg = (id, u, out) => {
+    const a = spotOf(id); const cx = (a.x + HUB.x) / 2, cy = Math.max(a.y, HUB.y) + 4;
+    const v = out ? u : 1 - u; const s0 = out ? a : HUB, s1 = out ? HUB : a;
+    const q = (p0, p1, c, k) => (1 - k) * (1 - k) * p0 + 2 * (1 - k) * k * c + k * k * p1;
+    return out ? { x: q(a.x, HUB.x, cx, u), y: q(a.y, HUB.y, cy, u) } : { x: q(a.x, HUB.x, cx, 1 - u), y: q(a.y, HUB.y, cy, 1 - u) };
+  };
+  return t < 0.5 ? leg(from, t * 2, true) : leg(to, (t - 0.5) * 2, false);
+}
+let TRAFFIC = [];
+(function traffic() {
+  const cv = $('traffic'), deck = $('deck'), ctx = cv.getContext('2d');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function size() { const r = deck.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); cv.width = r.width * d; cv.height = r.height * d; ctx.setTransform(d, 0, 0, d, 0, 0); }
+  function frame(t) {
+    const r = deck.getBoundingClientRect(); ctx.clearRect(0, 0, r.width, r.height);
+    TRAFFIC.forEach((m, i) => {
+      if (!spotOf(m.from) || !spotOf(m.to)) return;
+      const k = reduce ? 0.5 : ((t / 3600) + i * 0.37) % 1;
+      const p = along(m.from, m.to, k), x = p.x / 100 * r.width, y = p.y / 100 * r.height;
+      const g = ctx.createRadialGradient(x, y, 0, x, y, 14);
+      g.addColorStop(0, m.kind === 'answer' ? 'rgba(46,204,143,1)' : 'rgba(170,240,255,1)'); g.addColorStop(0.35, m.kind === 'answer' ? 'rgba(241,217,138,.6)' : 'rgba(143,230,255,.5)'); g.addColorStop(1, 'rgba(143,230,255,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 14, 0, 6.283); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x, y, 2.6, 0, 6.283); ctx.fill();
+    });
+    if (!reduce && !document.hidden) requestAnimationFrame(frame);
+  }
+  size(); requestAnimationFrame(frame);
+  addEventListener('resize', size);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && !reduce) requestAnimationFrame(frame); });
+})();
+
+function renderCity(d) {
+  const city = d.city || { board: [], messages: [] };
+  const now = Date.now() / 1000;
+  // messages in the last 15 minutes travel the roads
+  TRAFFIC = city.messages.filter((m) => m.kind !== 'status' && now - m.at < 900 && m.to !== 'all');
+  drawRoads(new Set(TRAFFIC.flatMap((m) => [m.from, m.to])));
+  // War Room feed
+  const talk = city.messages.filter((m) => m.kind !== 'status').slice(-10).reverse();
+  $('warroom').innerHTML = talk.map((m) => `<li><span class="who">${esc(NAMES[m.from] || m.from)} → ${esc(NAMES[m.to] || m.to)} <i>· ${esc(m.kind)} · ${ago(m.at)}${m.delivered_at || m.to === 'ak' ? '' : ' · on its way'}</i></span><span class="txt">${esc(m.text)}</span></li>`).join('')
+    || '<li><span class="txt">Quiet so far. When lanes ask each other things, the conversation shows up here and travels the roads on the map.</span></li>';
+  // Mission Board
+  for (const col of ['now', 'waiting', 'done']) {
+    const cards = city.board.filter((c) => c.column === col);
+    $('c-' + col).textContent = cards.length;
+    $('b-' + col).innerHTML = cards.map((c) => `<button type="button" class="card" data-card="${c.id}"><b>${esc(c.title)}</b>
+      ${col === 'waiting' && c.blocker ? `<span class="why">Waiting on: ${esc(c.blocker)}</span>` : ''}
+      ${col === 'done' && c.verified ? `<span class="why">Verified: ${esc(c.verified)}</span>` : ''}
+      <span class="meta"><em>${esc(NAMES[c.lane] || c.lane)}</em><span>#${c.id} · ${ago(c.updated_at)}</span></span></button>`).join('')
+      || `<div class="empty">${col === 'now' ? 'Nothing in progress.' : col === 'waiting' ? 'Nothing stuck.' : 'Nothing finished in the last 3 days.'}</div>`;
+  }
+  document.querySelectorAll('.card').forEach((b) => (b.onclick = () => openCard(+b.dataset.card)));
+}
+
+function openCard(id) {
+  const c = (DATA?.city?.board || []).find((x) => x.id === id); if (!c) return;
+  openLaneId = null;
+  const moves = ['now', 'waiting', 'done'].filter((x) => x !== c.column);
+  openSheet(`
+    <h3 id="sheet-title">${esc(c.title)}</h3>
+    <div class="role">Mission #${c.id} · ${esc(NAMES[c.lane] || c.lane)} · ${esc(c.column)}</div>
+    <dl class="kv">
+      ${c.blocker ? `<dt>Waiting on</dt><dd>${esc(c.blocker)}</dd>` : ''}
+      ${c.verified ? `<dt>Verified</dt><dd>${esc(c.verified)}</dd>` : ''}
+      <dt>Updated</dt><dd>${ago(c.updated_at)}</dd>
+    </dl>
+    <div class="row">${moves.map((m) => `<button class="btn ${m === 'done' ? '' : 'ghost'}" type="button" data-move="${m}">Move to ${m[0].toUpperCase() + m.slice(1)}</button>`).join('')}</div>
+    <div id="move-slot"></div>
+    <p class="notice" id="notice" aria-live="polite"></p>`);
+  $('sheet').querySelectorAll('[data-move]').forEach((b) => (b.onclick = () => {
+    const col = b.dataset.move;
+    if (col === 'now') return boardSend({ action: 'board_move', card: id, column: 'now' });
+    $('move-slot').innerHTML = `<label for="move-detail">${col === 'waiting' ? 'What is it waiting on?' : 'How did you check it is done?'}</label>
+      <input id="move-detail" maxlength="300" placeholder="${col === 'waiting' ? 'e.g. A K to approve the price' : 'e.g. Tested checkout on my phone'}">
+      <div class="row" style="margin-top:10px"><button class="btn" type="button" id="move-go">Move to ${col[0].toUpperCase() + col.slice(1)}</button></div>`;
+    $('move-detail').focus();
+    $('move-go').onclick = () => boardSend({ action: 'board_move', card: id, column: col, detail: $('move-detail').value });
+  }));
+}
+
+async function boardSend(payload) {
+  const where = $('sheet').hidden ? $('board-notice') : $('notice');
+  if (payload.action === 'board_move' && payload.column !== 'now' && !(payload.detail || '').trim()) { where.textContent = 'Add a short reason first.'; return; }
+  where.textContent = 'Sending…';
+  try {
+    const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || ('Error ' + r.status));
+    pending.set(j.id, { lane: payload.lane || 'ak', action: payload.action, at: Date.now() });
+    where.textContent = 'Sent. Your Mac updates the board within a minute.';
+    renderCommands(); fastPoll();
+  } catch (e) { where.innerHTML = `<span class="err">Could not send: ${esc(e.message)}</span>`; }
+}
+$('add-lane').innerHTML = Object.entries(NAMES).filter(([k]) => k !== 'all').map(([k, v]) => `<option value="${k}" ${k === 'ak' ? 'selected' : ''}>${k === 'ak' ? 'Me (A K)' : esc(v)}</option>`).join('');
+$('add-form').onsubmit = (e) => {
+  e.preventDefault();
+  const t = $('add-title').value.trim(); if (!t) { $('board-notice').textContent = 'Type the mission first.'; return; }
+  boardSend({ action: 'board_add', lane: $('add-lane').value, text: t }).then(() => { $('add-title').value = ''; });
+};
 
 let timer = null;
 async function load() {

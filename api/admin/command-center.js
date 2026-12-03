@@ -2,8 +2,8 @@
 // GET  — returns the status snapshot the Mac mini uploads every minute
 //        (~/.openclaw/work/command-center/collect_status.py → storage
 //        ops/command-center/status.json, private bucket).
-// POST — queues a command for the Mac mini ({ action: 'restart' | 'note',
-//        lane, text }). The collector picks it up within a minute, carries it
+// POST — queues a command for the Mac mini ({ action: 'restart' | 'note' |
+//        'board_add' | 'board_move', lane, text, card, column, detail }). The collector picks it up within a minute, carries it
 //        out, and reports the result in the next snapshot.
 // Token-gated like /api/admin/archive. Nothing here holds secrets, personal
 // texts or customer details.
@@ -13,8 +13,10 @@ const supabaseUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 // Must match the lane keys in collect_status.py and lane_watchdog.sh
-const LANES = ['deuce', 'monique', 'aubrey', 'gam', 'linda', 'testlane', 'secplus'];
-const ACTIONS = ['restart', 'note'];
+const LANES = ['deuce', 'monique', 'aubrey', 'gam', 'linda', 'testlane', 'secplus', 'ak']; // 'ak' = A K herself (board cards)
+const ACTIONS = ['restart', 'note', 'board_add', 'board_move'];
+const COLUMNS = ['now', 'waiting', 'done'];
+const SHORT_MAX = 300;
 const NOTE_MAX = 2000;
 
 function actorFromToken(token) {
@@ -31,12 +33,24 @@ async function queueCommand(supabase, actor, body) {
   const lane = String(body.lane || '');
   const text = String(body.text || '').trim();
   if (!ACTIONS.includes(action)) return { status: 400, json: { error: 'Unknown action' } };
-  if (!LANES.includes(lane)) return { status: 400, json: { error: 'Unknown lane' } };
-  if (action === 'note' && !text) return { status: 400, json: { error: 'Write a note first' } };
-  if (text.length > NOTE_MAX) return { status: 400, json: { error: `Notes are limited to ${NOTE_MAX} characters` } };
+  if (action !== 'board_move' && !LANES.includes(lane)) return { status: 400, json: { error: 'Unknown lane' } };
+  if ((action === 'note' || action === 'board_add') && !text) return { status: 400, json: { error: 'Write something first' } };
+  if (text.length > (action === 'note' ? NOTE_MAX : SHORT_MAX)) return { status: 400, json: { error: 'That is too long' } };
+
+  // Mission Board moves: card id + column, and the reason the board requires
+  const card = parseInt(body.card, 10);
+  const column = String(body.column || '');
+  const detail = String(body.detail || '').trim().slice(0, SHORT_MAX);
+  if (action === 'board_move') {
+    if (!Number.isInteger(card) || card < 1) return { status: 400, json: { error: 'Unknown card' } };
+    if (!COLUMNS.includes(column)) return { status: 400, json: { error: 'Unknown column' } };
+    if (column === 'waiting' && !detail) return { status: 400, json: { error: 'Say what it is waiting on' } };
+    if (column === 'done' && !detail) return { status: 400, json: { error: 'Say how you checked it is done' } };
+  }
 
   const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-  const command = { id, action, lane, text: action === 'note' ? text : '', actor, queued_at: new Date().toISOString() };
+  const command = { id, action, lane, text: ['note', 'board_add'].includes(action) ? text : '', actor, queued_at: new Date().toISOString(),
+    ...(action === 'board_move' ? { card, column, detail } : {}) };
   const { error } = await supabase.storage
     .from('ops')
     .upload(`command-center/commands/${id}.json`, JSON.stringify(command), { contentType: 'application/json', upsert: false });
