@@ -26,6 +26,8 @@
   --line-hi: rgba(212, 175, 55, 0.55);
   --gold: #D4AF37;
   --gold-soft: #F1D98A;
+  --holo: #8FE6FF;
+  --holo-dim: rgba(143, 230, 255, .35);
   --ivory: #F7F2E7;
   --mute: #9EAAC2;
   --faint: #6F7C98;
@@ -82,7 +84,7 @@ h1 em { font-style: italic; font-weight: 500; color: var(--gold-soft); }
 @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
 
 /* ---------- the deck ---------- */
-.deck { position: relative; border-radius: 24px; overflow: hidden; aspect-ratio: 3 / 4; max-width: 100%;
+.deck { --orb-x: 51.3%; --orb-y: 41%; position: relative; border-radius: 24px; overflow: hidden; aspect-ratio: 3 / 4; max-width: 100%;
   background: var(--navy-2);
   border: 1px solid var(--line-hi);
   box-shadow: 0 40px 90px rgba(2, 6, 18, .7), 0 0 0 1px rgba(255,255,255,.03) inset, 0 0 80px rgba(80, 130, 230, .12); }
@@ -96,15 +98,15 @@ h1 em { font-style: italic; font-weight: 500; color: var(--gold-soft); }
   background-size: 250% 100%; animation: sweep 11s ease-in-out infinite; }
 @keyframes sweep { 0% { background-position: 120% 0; } 60%, 100% { background-position: -120% 0; } }
 
-.orb-glow { position: absolute; left: 49.3%; top: 40.6%; width: 26%; aspect-ratio: 1; transform: translate(-50%, -50%);
+.orb-glow { position: absolute; left: var(--orb-x); top: var(--orb-y); width: 24%; aspect-ratio: 1; transform: translate(-50%, -50%);
   border-radius: 50%; pointer-events: none; mix-blend-mode: screen;
   background: radial-gradient(circle, rgba(255, 243, 210, .55) 0%, rgba(241, 217, 138, .22) 32%, transparent 66%);
   animation: breathe 5.5s ease-in-out infinite; }
 @keyframes breathe { 0%, 100% { opacity: .55; transform: translate(-50%, -50%) scale(.94); } 50% { opacity: 1; transform: translate(-50%, -50%) scale(1.04); } }
-.orb-btn { position: absolute; left: 49.3%; top: 40.6%; width: 22%; aspect-ratio: 1; transform: translate(-50%, -50%);
+.orb-btn { position: absolute; left: var(--orb-x); top: var(--orb-y); width: 22%; aspect-ratio: 1; transform: translate(-50%, -50%);
   border-radius: 50%; border: 0; background: transparent; cursor: pointer; z-index: 3; }
 .orb-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
-.orb-hint { position: absolute; left: 49.3%; top: 54.2%; transform: translateX(-50%); z-index: 3; pointer-events: none;
+.orb-hint { position: absolute; left: var(--orb-x); top: 59.5%; transform: translateX(-50%); z-index: 3; pointer-events: none;
   font-family: var(--mono); font-size: 9.5px; letter-spacing: .22em; text-transform: uppercase; color: var(--gold-soft);
   background: rgba(8, 18, 42, .62); padding: 4px 11px; border-radius: 999px; border: 1px solid var(--line-hi);
   backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); white-space: nowrap; }
@@ -135,7 +137,7 @@ h1 em { font-style: italic; font-weight: 500; color: var(--gold-soft); }
 .st.off .chip em { color: var(--faint); }
 .st:hover .chip, .st:focus-visible .chip { border-color: var(--gold); background: rgba(13, 27, 54, .9); }
 .st:focus-visible { outline: none; }
-@media (max-width: 520px) { .st .chip { font-size: 11px; padding: 3px 8px; } .st .chip em { display: none; } .st .core { width: 15px; height: 15px; } }
+@media (max-width: 520px) { .orb-hint { display: none; } .st .chip { font-size: 11px; padding: 3px 8px; } .st .chip em { display: none; } .st .core { width: 15px; height: 15px; } }
 
 /* ---------- panels ---------- */
 .hud { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
@@ -196,7 +198,30 @@ ul.list li > span:last-child { color: var(--mute); font-family: var(--mono); fon
 .confirm { margin-top: 12px; padding: 12px; border-radius: 12px; border: 1px solid rgba(255,127,112,.4); background: rgba(255,127,112,.07); font-size: 14px; }
 .err { color: var(--bad); }
 footer { margin-top: 26px; text-align: center; font-family: var(--mono); font-size: 10px; letter-spacing: .18em; text-transform: uppercase; color: var(--faint); }
+/* ---------- Stark-style HUD layer ---------- */
+.jarvis { margin-top: 8px; font-family: var(--mono); font-size: 12.5px; letter-spacing: .04em; color: var(--holo);
+  text-shadow: 0 0 12px rgba(143, 230, 255, .45); min-height: 1.4em; max-width: 70ch; }
+.jarvis::before { content: "▍"; margin-right: 6px; animation: caret 1.1s steps(1) infinite; }
+@keyframes caret { 50% { opacity: 0; } }
+.hud-rings { position: absolute; left: var(--orb-x, 49.3%); top: var(--orb-y, 40.6%); width: 36%; aspect-ratio: 1;
+  transform: translate(-50%, -50%); pointer-events: none; mix-blend-mode: screen; opacity: .7; z-index: 2; }
+.hud-rings svg { width: 100%; height: 100%; overflow: visible; }
+.hud-rings .r1 { transform-origin: 50% 50%; animation: spin 38s linear infinite; }
+.hud-rings .r2 { transform-origin: 50% 50%; animation: spin 24s linear infinite reverse; }
+.hud-rings .r3 { transform-origin: 50% 50%; animation: spin 60s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.scan { position: absolute; left: 0; right: 0; height: 18%; top: -18%; pointer-events: none; z-index: 2; mix-blend-mode: screen;
+  background: linear-gradient(180deg, transparent, rgba(143, 230, 255, .07) 70%, rgba(143, 230, 255, .22) 98%, transparent);
+  animation: scan 9s cubic-bezier(.45, 0, .55, 1) infinite; }
+@keyframes scan { 0% { top: -18%; } 70%, 100% { top: 100%; } }
+.panel { position: relative; }
+.panel::before, .panel::after { content: ""; position: absolute; width: 14px; height: 14px; pointer-events: none; border: 1.5px solid var(--holo-dim); }
+.panel::before { top: 7px; left: 7px; border-right: 0; border-bottom: 0; border-top-left-radius: 4px; }
+.panel::after { bottom: 7px; right: 7px; border-left: 0; border-top: 0; border-bottom-right-radius: 4px; }
+.tm .k { color: #7f93b5; }
 @media (prefers-reduced-motion: reduce) {
+  .hud-rings .r1, .hud-rings .r2, .hud-rings .r3, .scan, .jarvis::before { animation: none; }
+  .scan { display: none; }
   .deck .sweep, .orb-glow, .st.busy .pool, .st.busy .core::before, .st.busy .core::after { animation: none; }
 }
 </style>
@@ -207,6 +232,7 @@ footer { margin-top: 26px; text-align: center; font-family: var(--mono); font-si
     <div class="brand">
       <span class="eyebrow">Digital Bloom™ · Orbit Deck</span>
       <h1>A K's <em>Command</em> Center</h1>
+      <div class="jarvis" id="jarvis" aria-live="polite">Initializing…</div>
     </div>
     <div class="clock"><b id="clock">--:--</b><span class="live" id="live"><i></i><span id="age">Connecting…</span></span></div>
   </header>
@@ -225,11 +251,27 @@ footer { margin-top: 26px; text-align: center; font-family: var(--mono); font-si
       <picture>
         <source media="(max-width: 860px)" srcset="command-center/deck-1100.webp" type="image/webp">
         <source srcset="command-center/deck-1800.webp" type="image/webp">
-        <img src="command-center/deck-1800.jpg" alt="Orbital command deck above Earth at night, with seven work stations around a glowing gold armillary sphere" width="1350" height="1800">
+        <img src="command-center/deck-1800.jpg" alt="Holographic orbital command deck above Earth at night, seven work stations around a glowing holographic globe" width="1350" height="1800">
       </picture>
       <canvas id="stars" aria-hidden="true"></canvas>
       <div class="sweep" aria-hidden="true"></div>
       <div class="orb-glow" aria-hidden="true"></div>
+      <div class="hud-rings" aria-hidden="true">
+        <svg viewBox="0 0 200 200">
+          <g class="r1" fill="none" stroke="#8FE6FF" stroke-width=".6" opacity=".7">
+            <circle cx="100" cy="100" r="96" stroke-dasharray="2 6"/>
+            <path d="M100 4 A96 96 0 0 1 196 100" stroke-width="1.4" stroke="#F1D98A" opacity=".8"/>
+          </g>
+          <g class="r2" fill="none" stroke="#8FE6FF" stroke-width="1" opacity=".55">
+            <circle cx="100" cy="100" r="82" stroke-dasharray="40 14 8 14"/>
+          </g>
+          <g class="r3" fill="none" stroke="#8FE6FF" stroke-width=".5" opacity=".5">
+            <circle cx="100" cy="100" r="70"/>
+            <g stroke-width="1"><path d="M100 26v8M100 166v8M26 100h8M166 100h8"/></g>
+          </g>
+        </svg>
+      </div>
+      <div class="scan" aria-hidden="true"></div>
       <div class="vignette" aria-hidden="true"></div>
       <button class="orb-btn" id="orb" type="button" aria-label="Open today's brief"></button>
       <span class="orb-hint">Tap the orb · brief</span>
@@ -272,13 +314,13 @@ footer { margin-top: 26px; text-align: center; font-family: var(--mono); font-si
 <script>
 // Where each station sits on the deck photograph (percent of width / height)
 const SPOTS = {
-  deuce:    { x: 49, y: 22 },
-  monique:  { x: 15, y: 27 },
-  aubrey:   { x: 86, y: 30 },
-  gam:      { x: 19, y: 46 },
-  linda:    { x: 84, y: 46 },
-  secplus:  { x: 24, y: 72 },
-  testlane: { x: 75, y: 72 },
+  deuce:    { x: 44, y: 25 },
+  monique:  { x: 19, y: 55 },
+  aubrey:   { x: 86, y: 53 },
+  gam:      { x: 17, y: 37 },
+  linda:    { x: 81, y: 29 },
+  secplus:  { x: 31, y: 69 },
+  testlane: { x: 76, y: 70 },
 };
 const params = new URLSearchParams(location.search);
 const TOKEN_KEY = 'db_admin_token';
@@ -317,7 +359,7 @@ setInterval(tick, 15000); tick();
     const r = deck.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
     w = r.width; h = r.height; cv.width = w * dpr; cv.height = h * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     // only the band of sky above the window frame
-    pts = Array.from({ length: 70 }, () => ({ x: w * (0.1 + Math.random() * 0.8), y: h * (0.015 + Math.random() * 0.1),
+    pts = Array.from({ length: 70 }, () => ({ x: w * (0.06 + Math.random() * 0.62), y: h * (0.045 + Math.random() * 0.075),
       r: Math.random() * 1.1 + 0.3, p: Math.random() * 6.28, s: 0.6 + Math.random() * 1.4 }));
   }
   function draw(t) {
@@ -490,10 +532,26 @@ function render(d) {
     || '<div><span style="color:var(--mute)">No system report yet.</span></div>';
   $('feed').innerHTML = (d.feed || []).map((f) => `<li>${esc(f)}</li>`).join('') || '<li>No activity logged yet.</li>';
   renderCommands();
+  greet(d);
   // refresh an open station sheet unless she is mid-note or mid-confirm
   if (openLaneId && !$('sheet').hidden && document.activeElement?.id !== 'note-text' && !$('confirm-slot')?.innerHTML) {
     const n = $('notice')?.textContent; openLane(openLaneId, n);
   }
+}
+
+function greet(d) {
+  const h = new Date().getHours();
+  const part = h < 5 ? 'evening' : h < 12 ? 'morning' : h < 17 ? 'afternoon' : 'evening';
+  const lanes = d.lanes || [];
+  const on = lanes.filter((l) => l.connected).length;
+  const busy = lanes.filter((l) => l.state === 'busy').map((l) => l.name);
+  const bad = (d.alerts || []).filter((a) => a.level === 'bad').length;
+  const bits = [`Good ${part}, A K.`,
+    on === lanes.length ? `All ${on} lanes online.` : `${on} of ${lanes.length} lanes online.`,
+    busy.length ? `${busy.join(' and ')} ${busy.length === 1 ? 'is' : 'are'} working.` : '',
+    d.studio.waiting_review ? `${d.studio.waiting_review} bloom${d.studio.waiting_review === 1 ? '' : 's'} awaiting your review.` : 'Review queue clear.',
+    bad ? `${bad} item${bad === 1 ? '' : 's'} need${bad === 1 ? 's' : ''} you.` : 'Systems nominal.'];
+  $('jarvis').textContent = bits.filter(Boolean).join(' ');
 }
 
 let timer = null;
