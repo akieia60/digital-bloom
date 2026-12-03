@@ -248,6 +248,19 @@ footer { margin-top: 26px; text-align: center; font-family: var(--mono); font-si
 .wr li > span { white-space: normal !important; padding-top: 0 !important; }
 .wr .txt { display: block; margin-top: 3px; font-family: var(--body) !important; font-size: 13.5px !important; color: #dfe6f2 !important; overflow-wrap: anywhere; line-height: 1.45; }
 
+/* ---------- voice ---------- */
+.voice { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+.mic { display: inline-flex; align-items: center; gap: 9px; }
+.mic i { width: 10px; height: 10px; border-radius: 50%; background: var(--navy); box-shadow: 0 0 0 2px rgba(13,27,54,.35); }
+.mic.live { background: linear-gradient(180deg, #4fe0a8, var(--emerald)); box-shadow: 0 0 22px var(--emerald-glow); }
+.mic.live i { background: #fff; animation: rec 1s ease-in-out infinite; }
+@keyframes rec { 50% { transform: scale(1.5); opacity: .6; } }
+.talk.on { border-color: var(--emerald); color: #c9f5e2; box-shadow: 0 0 16px var(--emerald-glow); }
+.vstat { margin: 10px 0 0; font-family: var(--mono); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--holo); min-height: 1.3em; }
+.vstat.speaking { color: var(--emerald); }
+.sheet select { background: rgba(6, 14, 34, .7); color: var(--ivory); border: 1px solid var(--line-hi); border-radius: 10px; padding: 9px 10px; font: 14px var(--body); max-width: 100%; }
+@media (prefers-reduced-motion: reduce) { .mic.live i { animation: none; } }
+
 /* ---------- Stark-style HUD layer ---------- */
 .jarvis { margin-top: 8px; font-family: var(--mono); font-size: 12.5px; letter-spacing: .04em; color: var(--holo);
   text-shadow: 0 0 12px rgba(143, 230, 255, .45); min-height: 1.4em; max-width: 70ch; }
@@ -480,6 +493,7 @@ function openSheet(html) {
   ($('sheet').querySelector('textarea, .btn') || $('sheet-close')).focus();
 }
 function closeSheet() {
+  voiceStop();
   $('sheet').hidden = true; $('sheet-bg').hidden = true; openLaneId = null;
   if (lastFocus) lastFocus.focus();
 }
@@ -514,7 +528,15 @@ function openLane(id, notice) {
     <label for="note-text">Message ${esc(L.name)}</label>
     <textarea id="note-text" maxlength="2000" placeholder="${esc(L.name)} gets this live and answers here, usually within a minute or two. If ${esc(L.name)} is busy it waits until they're free.">${esc(draft)}</textarea>
     <div class="row" style="margin-top:10px"><button class="btn" type="button" id="note-btn">Send</button></div>
+    <div class="voice">
+      ${SR ? `<button class="btn mic" type="button" id="mic-btn"><i></i>Speak</button>
+      <button class="btn ghost talk" type="button" id="talk-btn" aria-pressed="false">Talk mode · hands-free</button>` : '<span class="notice">Voice typing is not available in this browser. Use the microphone key on your keyboard instead.</span>'}
+    </div>
+    <p class="vstat" id="vstat" aria-live="polite"></p>
+    <label for="voice-pick">Reading voice</label>
+    <select id="voice-pick"></select>
     <p class="notice" id="notice" aria-live="polite">${notice ? esc(notice) : ''}</p>`);
+  voiceWire(id);
   $('note-text').addEventListener('input', (e) => { try { sessionStorage.setItem('cc-draft-' + id, e.target.value); } catch (er) {} });
   $('note-btn').onclick = () => send(id, 'note', $('note-text').value);
   $('restart-btn').onclick = () => {
@@ -566,10 +588,11 @@ $('orb').onclick = () => {
 };
 
 /* ---------- panels ---------- */
+const unfence = (t) => String(t || '').replace(/^\s*```[a-z]*\s*$/gim, '').trim();
 function latestReply(laneId) {
   const c = (DATA?.commands || []).find((x) => x.lane === laneId && x.action === 'note' && (x.reply || x.state === 'delivered' || x.state === 'waiting'));
   if (!c) return '';
-  if (c.reply) return `<span class="reply"><small>Latest reply · ${ago(c.replied_at || c.at)}</small>${esc(c.reply)}</span>`;
+  if (c.reply) return `<span class="reply"><small>Latest reply · ${ago(c.replied_at || c.at)}</small>${esc(unfence(c.reply))}</span>`;
   return `<p class="notice"><span class="wait-t">${esc(c.result)}…</span></p>`;
 }
 function awaitingReply() { return (DATA?.commands || []).some((c) => c.state === 'waiting' || c.state === 'delivered'); }
@@ -582,7 +605,7 @@ function renderCommands() {
   const rows = [...pending.entries()].map(([id, p]) => `<li><span><b>${p.action === 'note' ? 'Message to ' + esc(name(p.lane)) : p.action === 'restart' ? 'Restart ' + esc(name(p.lane)) : p.action === 'board_add' ? 'New mission' : 'Mission move'}</b> · <span class="wait-t">on its way</span></span><span>${ago(p.at / 1000)}</span></li>`)
     .concat(done.map((c) => {
       const cls = !c.ok ? 'bad-t' : (c.state === 'waiting' || c.state === 'delivered') ? 'wait-t' : 'ok-t';
-      const rep = c.reply ? `<span class="reply"><small>${esc(name(c.lane))} replied${c.replied_at ? ' · ' + ago(c.replied_at) : ''}</small>${esc(c.reply)}</span>` : '';
+      const rep = c.reply ? `<span class="reply"><small>${esc(name(c.lane))} replied${c.replied_at ? ' · ' + ago(c.replied_at) : ''}</small>${esc(unfence(c.reply))}</span>` : '';
       const label = c.action === 'note' ? 'Message to ' + name(c.lane) : c.action === 'restart' ? 'Restart ' + name(c.lane) : c.action === 'board_add' ? 'New mission' : 'Mission move';
       return `<li><span><b>${esc(label)}</b> · <span class="${cls}">${esc(c.result)}</span>${rep}</span><span>${ago(c.at)}</span></li>`;
     }));
@@ -622,7 +645,8 @@ function render(d) {
   greet(d);
   renderCity(d);
   // refresh an open station sheet unless she is mid-note or mid-confirm
-  if (openLaneId && !$('sheet').hidden && document.activeElement?.id !== 'note-text' && !$('confirm-slot')?.innerHTML) {
+  voiceCheckReplies();
+  if (openLaneId && !$('sheet').hidden && document.activeElement?.id !== 'note-text' && !$('confirm-slot')?.innerHTML && !VOICE.active()) {
     const n = $('notice')?.textContent; openLane(openLaneId, n);
   }
 }
@@ -756,6 +780,128 @@ $('add-form').onsubmit = (e) => {
   boardSend({ action: 'board_add', lane: $('add-lane').value, text: t }).then(() => { $('add-title').value = ''; });
 };
 
+
+/* ---------- voice: speak to a lane, hear its answer, hands-free talk mode ---------- */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const VOICE = {
+  lane: null, talk: false, listening: false, speaking: false, rec: null,
+  waiting: new Map(),          // command id -> lane, for messages sent by voice
+  spoken: new Set(),
+  active() { return this.talk || this.listening || this.speaking || this.waiting.size > 0; },
+};
+const BAD_VOICES = /Samantha|Fred|Albert|Bad News|Bells|Boing|Bubbles|Cellos|Good News|Jester|Organ|Superstar|Trinoids|Whisper|Wobble|Zarvox|Junior|Ralph|Kathy|Grandma|Grandpa|Rocko|Shelley|Eddy|Flo|Reed|Sandy/i;
+function voices() { return (window.speechSynthesis?.getVoices() || []).filter((v) => /^en[-_]/i.test(v.lang)); }
+function bestVoice() {
+  const all = voices(); let pick = null;
+  try { pick = all.find((v) => v.voiceURI === localStorage.getItem('cc-voice')); } catch (e) {}
+  // A K's own Personal Voice first (iPhone: Settings › Accessibility › Personal Voice › allow apps), then premium voices
+  return pick || all.find((v) => /personal voice/i.test(v.name)) || all.find((v) => /premium|enhanced|neural|natural/i.test(v.name) && !BAD_VOICES.test(v.name))
+    || all.find((v) => /en-US/i.test(v.lang) && !BAD_VOICES.test(v.name)) || all[0] || null;
+}
+function vstat(text, cls = '') { const el = $('vstat'); if (el) { el.textContent = text; el.className = 'vstat ' + cls; } }
+function speechText(t) {
+  return String(t || '').replace(/```[a-z]*\n?/gi, '').replace(/https?:\/\/\S+/g, 'a link').replace(/[*_#>`|]/g, '')
+    .replace(/^\s*[•\-–]\s*/gm, '').replace(/\n{2,}/g, '. ').replace(/\n/g, ', ').slice(0, 1400);
+}
+function speak(text, done) {
+  if (!window.speechSynthesis) { done && done(); return; }
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(speechText(text));
+  const v = bestVoice(); if (v) { u.voice = v; u.lang = v.lang; }
+  u.rate = 1.02;
+  VOICE.speaking = true; vstat('Speaking…', 'speaking');
+  u.onend = u.onerror = () => { VOICE.speaking = false; vstat(VOICE.talk ? 'Your turn' : ''); done && done(); };
+  speechSynthesis.speak(u);
+}
+function unlockAudio() { try { if (window.speechSynthesis && !VOICE.unlocked) { speechSynthesis.speak(new SpeechSynthesisUtterance(' ')); VOICE.unlocked = true; } } catch (e) {} }
+
+function listen(lane) {
+  if (!SR || VOICE.listening) return;
+  const rec = new SR(); VOICE.rec = rec;
+  rec.lang = 'en-US'; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
+  let finalText = '';
+  rec.onresult = (e) => {
+    let interim = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const t = e.results[i][0].transcript;
+      if (e.results[i].isFinal) finalText += t; else interim += t;
+    }
+    const box = $('note-text'); if (box) box.value = (finalText + ' ' + interim).trim();
+  };
+  rec.onerror = (e) => {
+    VOICE.listening = false; $('mic-btn')?.classList.remove('live');
+    if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { VOICE.talk = false; vstat('Microphone blocked. Allow it for this site in Settings › Safari › Microphone.'); }
+  };
+  rec.onend = () => {
+    VOICE.listening = false; $('mic-btn')?.classList.remove('live');
+    const text = (finalText || $('note-text')?.value || '').trim();
+    if (text) voiceSend(lane, text);
+    else if (VOICE.talk) { vstat('Didn’t catch that · listening again'); setTimeout(() => VOICE.talk && listen(lane), 700); }
+    else vstat('');
+  };
+  VOICE.listening = true; $('mic-btn')?.classList.add('live'); vstat('Listening…');
+  try { rec.start(); } catch (e) { VOICE.listening = false; }
+}
+
+async function voiceSend(lane, text) {
+  vstat('Sending…');
+  try {
+    const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'note', lane, text }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || ('Error ' + r.status));
+    VOICE.waiting.set(j.id, lane);
+    pending.set(j.id, { lane, action: 'note', at: Date.now() });
+    if ($('note-text')) $('note-text').value = '';
+    try { sessionStorage.removeItem('cc-draft-' + lane); } catch (e) {}
+    vstat(`Sent · waiting for ${laneById(lane)?.name || 'the lane'}…`);
+    renderCommands(); schedule(4000);
+  } catch (e) { vstat('Could not send: ' + e.message); VOICE.talk = false; }
+}
+
+// called on every refresh: speak answers to anything sent by voice
+function voiceCheckReplies() {
+  for (const c of DATA?.commands || []) {
+    if (!VOICE.waiting.has(c.id) || VOICE.spoken.has(c.id)) continue;
+    if (c.state === 'replied' && c.reply) {
+      const lane = VOICE.waiting.get(c.id);
+      VOICE.waiting.delete(c.id); VOICE.spoken.add(c.id);
+      const sheetLane = openLaneId;
+      speak(c.reply, () => { if (VOICE.talk && sheetLane === lane && !$('sheet').hidden) setTimeout(() => listen(lane), 400); });
+    } else if (c.state === 'inbox' || c.state === 'noreply' || c.ok === false) {
+      VOICE.waiting.delete(c.id); vstat(c.result || 'No answer'); VOICE.talk = false;
+    }
+  }
+}
+
+function voiceStop() {
+  VOICE.talk = false;
+  try { VOICE.rec && VOICE.rec.abort(); } catch (e) {}
+  VOICE.listening = false;
+  try { window.speechSynthesis && speechSynthesis.cancel(); } catch (e) {}
+  VOICE.speaking = false;
+}
+
+function voiceWire(lane) {
+  VOICE.lane = lane;
+  const pickEl = $('voice-pick');
+  const fill = () => {
+    const vs = voices(), cur = bestVoice();
+    pickEl.innerHTML = vs.length ? vs.map((v) => `<option value="${esc(v.voiceURI)}" ${cur && v.voiceURI === cur.voiceURI ? 'selected' : ''}>${esc(v.name)}</option>`).join('') : '<option>Phone default</option>';
+  };
+  fill(); if (window.speechSynthesis) speechSynthesis.onvoiceschanged = fill;
+  pickEl.onchange = () => { try { localStorage.setItem('cc-voice', pickEl.value); } catch (e) {} unlockAudio(); speak('This is how I sound.'); };
+  if (!SR) return;
+  $('mic-btn').onclick = () => { unlockAudio(); if (VOICE.listening) { try { VOICE.rec.stop(); } catch (e) {} } else listen(lane); };
+  const tb = $('talk-btn');
+  const paint = () => { tb.classList.toggle('on', VOICE.talk); tb.setAttribute('aria-pressed', String(VOICE.talk)); tb.textContent = VOICE.talk ? 'Talk mode · on (tap to stop)' : 'Talk mode · hands-free'; };
+  paint();
+  tb.onclick = () => {
+    unlockAudio(); VOICE.talk = !VOICE.talk; paint();
+    if (VOICE.talk) { vstat('Talk mode on'); if (!VOICE.listening && !VOICE.speaking && !VOICE.waiting.size) listen(lane); }
+    else { try { VOICE.rec && VOICE.rec.stop(); } catch (e) {} vstat(''); }
+  };
+}
+
 let timer = null;
 async function load() {
   if (!TOKEN) { $('age').textContent = 'Open this page from your admin link'; return; }
@@ -769,7 +915,7 @@ async function load() {
     $('live').classList.add('stale');
   }
 }
-function schedule(ms) { clearTimeout(timer); timer = setTimeout(async () => { await load(); schedule(pending.size || awaitingReply() ? 15000 : 45000); }, ms); }
+function schedule(ms) { clearTimeout(timer); timer = setTimeout(async () => { await load(); schedule(VOICE.waiting.size ? 4000 : pending.size || awaitingReply() ? 10000 : 30000); }, ms); }
 function fastPoll() { schedule(15000); }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { load(); schedule(45000); } });
 load(); schedule(45000);
