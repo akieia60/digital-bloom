@@ -165,6 +165,9 @@ ul.list li > span:last-child { color: var(--mute); font-family: var(--mono); fon
 .sys i { flex: 0 0 7px; height: 7px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 8px var(--ok); }
 .sys i.no { background: var(--warn); box-shadow: 0 0 8px var(--warn); }
 .cmds li > span:first-child b { font-weight: 500; }
+.reply { display: block; margin-top: 6px; padding: 9px 11px; border-radius: 10px; border-left: 2px solid var(--holo);
+  background: rgba(143, 230, 255, .06); color: #e6f6ff; font-size: 13.5px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.reply small { display: block; font-family: var(--mono); font-size: 9.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--holo); margin-bottom: 4px; }
 .ok-t { color: var(--ok); } .bad-t { color: var(--bad); } .wait-t { color: var(--gold-soft); }
 
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none;
@@ -437,9 +440,10 @@ function openLane(id, notice) {
       <button class="btn danger" type="button" id="restart-btn" ${st.cls === 'busy' ? 'disabled title="Busy — finish or wait first"' : ''}>Restart lane</button>
     </div>
     <div id="confirm-slot"></div>
-    <label for="note-text">Leave ${esc(L.name)} a note</label>
-    <textarea id="note-text" maxlength="2000" placeholder="It goes straight into ${esc(L.name)}'s inbox. They see it the next time they start work.">${esc(draft)}</textarea>
-    <div class="row" style="margin-top:10px"><button class="btn" type="button" id="note-btn">Send note</button></div>
+    ${latestReply(id)}
+    <label for="note-text">Message ${esc(L.name)}</label>
+    <textarea id="note-text" maxlength="2000" placeholder="${esc(L.name)} gets this live and answers here, usually within a minute or two. If ${esc(L.name)} is busy it waits until they're free.">${esc(draft)}</textarea>
+    <div class="row" style="margin-top:10px"><button class="btn" type="button" id="note-btn">Send</button></div>
     <p class="notice" id="notice" aria-live="polite">${notice ? esc(notice) : ''}</p>`);
   $('note-text').addEventListener('input', (e) => { try { sessionStorage.setItem('cc-draft-' + id, e.target.value); } catch (er) {} });
   $('note-btn').onclick = () => send(id, 'note', $('note-text').value);
@@ -464,7 +468,7 @@ async function send(lane, action, text = '') {
     pending.set(j.id, { lane, action, at: Date.now() });
     if (action === 'note') { try { sessionStorage.removeItem('cc-draft-' + lane); } catch (e) {} }
     renderCommands();
-    openLane(lane, action === 'note' ? 'Sent. Your Mac delivers it within a minute.' : 'Restart sent. Your Mac does it within a minute; watch the beacon.');
+    openLane(lane, action === 'note' ? 'Sent. It reaches them within a minute; their answer shows up right here.' : 'Restart sent. Your Mac does it within a minute; watch the beacon.');
     fastPoll();
   } catch (e) {
     $('notice').innerHTML = `<span class="err">Could not send: ${esc(e.message)}</span>`;
@@ -492,13 +496,25 @@ $('orb').onclick = () => {
 };
 
 /* ---------- panels ---------- */
+function latestReply(laneId) {
+  const c = (DATA?.commands || []).find((x) => x.lane === laneId && x.action === 'note' && (x.reply || x.state === 'delivered' || x.state === 'waiting'));
+  if (!c) return '';
+  if (c.reply) return `<span class="reply"><small>Latest reply · ${ago(c.replied_at || c.at)}</small>${esc(c.reply)}</span>`;
+  return `<p class="notice"><span class="wait-t">${esc(c.result)}…</span></p>`;
+}
+function awaitingReply() { return (DATA?.commands || []).some((c) => c.state === 'waiting' || c.state === 'delivered'); }
+
 function renderCommands() {
   const done = (DATA?.commands || []);
   const doneIds = new Set(done.map((c) => c.id));
   for (const id of [...pending.keys()]) if (doneIds.has(id) || Date.now() - pending.get(id).at > 15 * 60000) pending.delete(id);
   const name = (id) => laneById(id)?.name || id;
   const rows = [...pending.entries()].map(([id, p]) => `<li><span><b>${p.action === 'note' ? 'Note to' : 'Restart'} ${esc(name(p.lane))}</b> · <span class="wait-t">on its way</span></span><span>${ago(p.at / 1000)}</span></li>`)
-    .concat(done.map((c) => `<li><span><b>${c.action === 'note' ? 'Note to' : 'Restart'} ${esc(name(c.lane))}</b> · <span class="${c.ok ? 'ok-t' : 'bad-t'}">${esc(c.result)}</span></span><span>${ago(c.at)}</span></li>`));
+    .concat(done.map((c) => {
+      const cls = !c.ok ? 'bad-t' : (c.state === 'waiting' || c.state === 'delivered') ? 'wait-t' : 'ok-t';
+      const rep = c.reply ? `<span class="reply"><small>${esc(name(c.lane))} replied${c.replied_at ? ' · ' + ago(c.replied_at) : ''}</small>${esc(c.reply)}</span>` : '';
+      return `<li><span><b>${c.action === 'note' ? 'Message to' : 'Restart'} ${esc(name(c.lane))}</b> · <span class="${cls}">${esc(c.result)}</span>${rep}</span><span>${ago(c.at)}</span></li>`;
+    }));
   $('cmds').innerHTML = rows.join('') || '<li><span>Nothing sent yet. Tap a station to talk, leave a note or restart it.</span><span></span></li>';
 }
 
@@ -567,7 +583,7 @@ async function load() {
     $('live').classList.add('stale');
   }
 }
-function schedule(ms) { clearTimeout(timer); timer = setTimeout(async () => { await load(); schedule(pending.size ? 15000 : 45000); }, ms); }
+function schedule(ms) { clearTimeout(timer); timer = setTimeout(async () => { await load(); schedule(pending.size || awaitingReply() ? 15000 : 45000); }, ms); }
 function fastPoll() { schedule(15000); }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { load(); schedule(45000); } });
 load(); schedule(45000);
