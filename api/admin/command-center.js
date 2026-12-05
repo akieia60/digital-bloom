@@ -33,7 +33,8 @@ async function queueCommand(supabase, actor, body) {
   const lane = String(body.lane || '');
   const text = String(body.text || '').trim();
   if (!ACTIONS.includes(action)) return { status: 400, json: { error: 'Unknown action' } };
-  if (action !== 'board_move' && !LANES.includes(lane)) return { status: 400, json: { error: 'Unknown lane' } };
+  // 'auto' = the smart job sorter on the Mac picks the lane (notes only)
+  if (action !== 'board_move' && !LANES.includes(lane) && !(action === 'note' && lane === 'auto')) return { status: 400, json: { error: 'Unknown lane' } };
   if ((action === 'note' || action === 'board_add') && !text) return { status: 400, json: { error: 'Write something first' } };
   if (text.length > (action === 'note' ? NOTE_MAX : SHORT_MAX)) return { status: 400, json: { error: 'That is too long' } };
 

@@ -343,6 +343,14 @@ footer { margin-top: 26px; text-align: center; font-family: var(--mono); font-si
     </div>
 
     <div class="hud">
+      <section class="panel" aria-label="Give a job">
+        <h2>Give a job <small>the best lane picks it up</small></h2>
+        <form class="addrow" id="job-form">
+          <input id="job-text" maxlength="2000" placeholder="Say what you need…" aria-label="The job, in plain words">
+          <button class="btn" type="submit">Send</button>
+        </form>
+        <p class="notice" id="job-notice" aria-live="polite">A small, fast Claude reads it and sends it to the right lane. Start with a name, like “Deuce: …”, to pick one yourself.</p>
+      </section>
       <section class="panel" aria-label="Alerts">
         <h2>Alerts <small id="asof"></small></h2>
         <div class="alerts" id="alerts"><div class="alert ok">Waiting for the first reading…</div></div>
@@ -601,7 +609,7 @@ function renderCommands() {
   const done = (DATA?.commands || []);
   const doneIds = new Set(done.map((c) => c.id));
   for (const id of [...pending.keys()]) if (doneIds.has(id) || Date.now() - pending.get(id).at > 15 * 60000) pending.delete(id);
-  const name = (id) => laneById(id)?.name || id;
+  const name = (id) => id === 'auto' ? 'the best lane' : laneById(id)?.name || id;
   const rows = [...pending.entries()].map(([id, p]) => `<li><span><b>${p.action === 'note' ? 'Message to ' + esc(name(p.lane)) : p.action === 'restart' ? 'Restart ' + esc(name(p.lane)) : p.action === 'board_add' ? 'New mission' : 'Mission move'}</b> · <span class="wait-t">on its way</span></span><span>${ago(p.at / 1000)}</span></li>`)
     .concat(done.map((c) => {
       const cls = !c.ok ? 'bad-t' : (c.state === 'waiting' || c.state === 'delivered') ? 'wait-t' : 'ok-t';
@@ -774,6 +782,20 @@ async function boardSend(payload) {
   } catch (e) { where.innerHTML = `<span class="err">Could not send: ${esc(e.message)}</span>`; }
 }
 $('add-lane').innerHTML = Object.entries(NAMES).filter(([k]) => k !== 'all').map(([k, v]) => `<option value="${k}" ${k === 'ak' ? 'selected' : ''}>${k === 'ak' ? 'Me (A K)' : esc(v)}</option>`).join('');
+$('job-form').onsubmit = async (e) => {
+  e.preventDefault();
+  const t = $('job-text').value.trim(); if (!t) { $('job-notice').textContent = 'Type the job first.'; return; }
+  $('job-notice').textContent = 'Sending…';
+  try {
+    const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'note', lane: 'auto', text: t }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || ('Error ' + r.status));
+    pending.set(j.id, { lane: 'auto', action: 'note', at: Date.now() });
+    $('job-text').value = '';
+    $('job-notice').textContent = 'Sent. Within a minute “Your commands” shows which lane got it and why.';
+    renderCommands(); fastPoll();
+  } catch (err) { $('job-notice').innerHTML = `<span class="err">Could not send: ${esc(err.message)}</span>`; }
+};
 $('add-form').onsubmit = (e) => {
   e.preventDefault();
   const t = $('add-title').value.trim(); if (!t) { $('board-notice').textContent = 'Type the mission first.'; return; }
